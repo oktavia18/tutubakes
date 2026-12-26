@@ -1,4 +1,36 @@
 # Tutu Bakes
+```
+Matkul   : Bisnis Elektronik 2
+Dosen    : Muhammad Fatchan. S.Kom, M.Kom, MTCNA
+```
+
+<h3 align="center">-----------I231A----------</h3>
+<table align="center">
+   <tr>
+      <th>Nama</th>
+      <th>NIM</th>
+   </tr>
+   <tr>
+      <td>Ananda Rahmadani</td>
+      <td>312310461</td>
+   </tr>
+      <tr>
+      <td>Raditya Tansy Lizara</td>
+      <td>312310454</td>
+   </tr>
+      <tr>
+      <td>Lutpiah Ainus Shiddik</td>
+      <td>312310474</td>
+    </tr>
+          <tr>
+      <td>Nurul Aisyah</td>
+      <td>312310476</td>
+   </tr>
+          <tr>
+      <td>Oktavia Rizkha Kurniawati</td>
+      <td>312310509</td>
+   </tr>
+</table>
 
 > **Goodness You Can Taste** — Website katalog dan pemesanan online UMKM bakery rumahan berbasis **PHP Native (8+)**, **MySQL/MariaDB (PDO)**, **HTML5**, **CSS3**, dan **Vanilla JavaScript**. Tanpa React, Vite, Tailwind build step, maupun Node.js/Express.
 
