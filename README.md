@@ -1,7 +1,7 @@
 # Tutu Bakes
 ```
 Matkul   : Bisnis Elektronik 2
-Dosen    : Muhammad Fatchan. S.Kom, M.Kom, MTCNA
+Dosen    : Muhammad Fatchan. S.Kom, M.Kom.
 ```
 
 <h3 align="center">-----------I231A----------</h3>
