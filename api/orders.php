@@ -8,10 +8,20 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
 require_once __DIR__ . '/../config/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['ok' => false, 'message' => 'Metode tidak diizinkan.'], 405);
+}
+
+$rl = rate_limit_hit('orders_create', rate_limit_client_ip(), 10, 600);
+if (!$rl['allowed']) {
+    header('Retry-After: ' . $rl['retry_after']);
+    json_response([
+        'ok'      => false,
+        'message' => 'Terlalu banyak percobaan pemesanan. Silakan coba lagi dalam beberapa menit.',
+    ], 429);
 }
 
 $input = get_json_input();

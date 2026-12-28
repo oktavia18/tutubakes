@@ -33,8 +33,13 @@ require_once __DIR__ . '/includes/header.php';
 
         <form id="trackForm" class="form-stack">
           <div class="form-group">
-            <label class="form-label" for="trackPhone">Nomor WhatsApp</label>
+            <label class="form-label" for="trackPhone">Nomor WhatsApp <span class="req">*</span></label>
             <input type="tel" id="trackPhone" class="form-control" placeholder="Contoh: 081234567890" required autocomplete="tel">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trackCode">Kode Pesanan <span class="text-muted" style="font-weight:400;">(opsional)</span></label>
+            <input type="text" id="trackCode" class="form-control" placeholder="Contoh: TB-20261227-XXXX" autocomplete="off">
+            <span class="form-hint">Isi kode pesanan untuk membuka detail alamat lengkap, link pembayaran, dan fitur Share Live Location.</span>
           </div>
           <button type="submit" class="btn btn-primary btn-block">Cek Status Pesanan</button>
         </form>

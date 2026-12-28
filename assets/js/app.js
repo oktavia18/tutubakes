@@ -8,8 +8,8 @@
   'use strict';
 
   const CONFIG = window.TUTUBAKES || {
-    baseUrl: '/tutubakes/',
-    waNumber: '6285157559061',
+    baseUrl: '/',
+    waNumber: '',
     deliveryFee: 12000,
   };
 
@@ -808,6 +808,7 @@
     if (!form) return;
 
     const phoneInput = document.getElementById('trackPhone');
+    const codeInput = document.getElementById('trackCode');
     const resultBox = document.getElementById('trackResult');
     const errorBox = document.getElementById('trackError');
     const historyWrap = document.getElementById('orderHistoryList');
@@ -858,9 +859,15 @@
         : '';
 
       const isDelivery = order.fulfillment_type === 'delivery';
-      const hasLoc = Boolean(order.has_location && order.delivery_lat !== null && order.delivery_lng !== null);
-      const isLive = Boolean(order.live_location_active);
-      const locCardHtml = isDelivery ? `
+      const isMasked = Boolean(order.details_masked);
+      const hasLoc = Boolean(!isMasked && order.has_location && order.delivery_lat !== null && order.delivery_lng !== null);
+      const isLive = Boolean(!isMasked && order.live_location_active);
+      const privacyNoticeHtml = isMasked ? `
+        <div class="alert alert-info mt-3">
+          Demi privasi Anda, detail alamat lengkap, tautan pembayaran, dan kontrol Live Location disembunyikan. Masukkan <strong>Kode Pesanan</strong> lengkap pada form di atas untuk membukanya.
+        </div>
+      ` : '';
+      const locCardHtml = (isDelivery && !isMasked) ? `
         <div class="live-loc-card mt-3" data-track-loc-box="${escapeHtml(order.order_code)}">
           <div class="live-loc-head">
             <div>
@@ -923,6 +930,7 @@
             </div>
           </div>
 
+          ${privacyNoticeHtml}
           ${locCardHtml}
 
           ${isOnlinePay && order.payment_url ? `
@@ -1153,6 +1161,7 @@
       const code = btn.dataset.trackCode;
       const phone = btn.dataset.trackPhone;
       phoneInput.value = phone;
+      if (codeInput) codeInput.value = code || '';
       trackOrder(phone, code);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -1167,7 +1176,7 @@
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      trackOrder(phoneInput.value.trim());
+      trackOrder(phoneInput.value.trim(), codeInput ? codeInput.value.trim() : '');
     });
 
     renderHistory();
@@ -1178,6 +1187,7 @@
     const paramCode = urlParams.get('code') || '';
     if (paramPhone) {
       phoneInput.value = paramPhone;
+      if (codeInput && paramCode) codeInput.value = paramCode;
       trackOrder(paramPhone, paramCode);
     }
   }

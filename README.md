@@ -224,7 +224,7 @@ C:\xampp3\php\php.exe scripts\create_admin.php admin PasswordKuat123! "Owner Tut
 - Sebelum melakukan **push ke GitHub publik**:
   1. Ganti placeholder nomor rekening & akun e-wallet di `config/config.php` sesuai kebutuhan (atau pisahkan kredensial produksi ke environment variable).
   2. Tambahkan `uploads/payments/*` (kecuali `.htaccess`) ke `.gitignore` agar bukti transfer pelanggan tidak ikut terunggah ke repositori.
-  3. Gunakan password admin yang kuat bila website dipublikasikan secara online.
+  3. Gunakan password admin yang kuat bila website dipublikasikan secara online
 
 ---
 

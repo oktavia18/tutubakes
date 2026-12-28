@@ -12,7 +12,7 @@
   'use strict';
 
   const CFG = window.ADMIN_NOTIF_CONFIG || {
-    baseUrl: '/tutubakes/',
+    baseUrl: '/',
     csrfToken: '',
     initialLatestId: 0,
     initialUnread: 0,

@@ -140,8 +140,8 @@ CREATE TABLE IF NOT EXISTS `order_items` (
 -- ---------------------------------------------------------------------
 -- Seed 15 Produk Awal Tutu Bakes (idempoten: 6 Brownies, 3 Cookies, 3 Cake, 3 Dessert Box)
 -- ---------------------------------------------------------------------
-INSERT IGNORE INTO `products`
-  (`slug`, `name`, `category`, `category_label`, `description`, `serving_info`, `price`, `stock`, `badge`, `image_path`, `is_active`, `sort_order`)
+INSERT INTO `products`
+  (`slug`, `name`, `category`, `category_label`, `description`, `serving_info`, `flavor_info`, `shelf_life`, `price`, `stock`, `badge`, `image_path`, `is_active`, `sort_order`)
 VALUES
   (
     'fudgy-brownies-original',
@@ -150,6 +150,8 @@ VALUES
     'Brownies',
     'Brownies cokelat pekat, lembut fudgy di dalam dengan lapisan atas renyah.',
     'Loyang 20×10 cm (8 potong)',
+    'Dark Chocolate Original',
+    '5–7 hari suhu ruang · 14 hari kulkas',
     48000,
     15,
     'Best Seller',
@@ -164,6 +166,8 @@ VALUES
     'Brownies',
     'Ekstra dark chocolate chunks dengan taburan kacang walnut panggang gurih.',
     'Loyang 20×10 cm (8 potong)',
+    'Dark Chocolate · Walnut Panggang',
+    '5–7 hari suhu ruang · 14 hari kulkas',
     56000,
     14,
     'Favorit',
@@ -178,6 +182,8 @@ VALUES
     'Brownies',
     'Perpaduan matcha lembut dengan taburan irisan almond renyah di atasnya.',
     'Loyang 20×10 cm (8 potong)',
+    'Matcha Uji · Almond Panggang',
+    '5–7 hari suhu ruang · 14 hari kulkas',
     55000,
     12,
     'Baru',
@@ -192,6 +198,8 @@ VALUES
     'Brownies',
     'Perpaduan klasik fudgy brownies cokelat gelap dengan taburan almond slice panggang yang gurih, harum, dan memberikan sensasi renyah di setiap gigitan.',
     'Loyang 20×10 cm (8 potong)',
+    'Dark Chocolate · Almond Slice',
+    '5–7 hari suhu ruang · 14 hari kulkas',
     75000,
     12,
     'Favorit',
@@ -206,6 +214,8 @@ VALUES
     'Brownies',
     'Fudgy brownies khas Tutu Bakes dilapisi lelehan selai karamel Lotus Biscoff asli dan remahan biskuit renyah yang manisnya seimbang.',
     'Loyang 20×10 cm (8 potong)',
+    'Dark Chocolate · Lotus Biscoff Karamel',
+    '4–6 hari suhu ruang · 12 hari kulkas',
     85000,
     10,
     'Baru',
@@ -220,6 +230,8 @@ VALUES
     'Brownies',
     'Potongan mini fudgy brownies ukuran sekali gigit dalam cup praktis, lengkap dengan cocolan saus cokelat Belgian lembut yang lumer.',
     'Cup isi 12 pcs + saus cokelat',
+    'Fudgy Dark Chocolate + Saus Belgian',
+    '4–5 hari suhu ruang · 10 hari kulkas',
     28000,
     24,
     'Hemat',
@@ -234,6 +246,8 @@ VALUES
     'Cookies',
     'Soft cookies tebal yang renyah di pinggir dan chewy lembut di tengah dengan lelehan dark chocolate chunk serta sentuhan tipis flaky sea salt.',
     'Box isi 4 pcs',
+    'Dark Chocolate Chunk · Flaky Sea Salt',
+    '5–6 hari suhu ruang (wadah tertutup)',
     55000,
     18,
     'Best Seller',
@@ -248,6 +262,8 @@ VALUES
     'Cookies',
     'Cookies aroma teh hijau matcha Uji yang earthy berpadu manis lembut potongan white chocolate chunk. Cocok dinikmati bersama kopi atau teh hangat.',
     'Box isi 4 pcs',
+    'Matcha Uji · White Chocolate Chunk',
+    '5–6 hari suhu ruang (wadah tertutup)',
     60000,
     14,
     NULL,
@@ -262,6 +278,8 @@ VALUES
     'Cookies',
     'Soft cookies red velvet cokelat lembut berwarna merah marun alami dengan kejutan isian cream cheese lumer gurih di bagian tengahnya.',
     'Box isi 4 pcs',
+    'Red Velvet · Cream Cheese Lumer',
+    '3 hari suhu ruang · 7 hari kulkas',
     62000,
     10,
     'Favorit',
@@ -276,6 +294,8 @@ VALUES
     'Cake',
     'Cheesecake panggang ala Basque dengan permukaan caramelize eksotis dan tekstur tengah yang super lembut, lumer, serta ringan di lidah.',
     'Diameter 12 cm (3–4 porsi)',
+    'Cream Cheese Panggang Karamel',
+    '4–5 hari di kulkas (sajikan dingin)',
     78000,
     8,
     'Terbatas',
@@ -290,6 +310,8 @@ VALUES
     'Cake',
     'Bolu cokelat lembap dua lapis berbalut ganache dark chocolate pekat yang lembut dan tidak terlalu manis.',
     'Diameter 12 cm (3–4 porsi)',
+    'Dark Chocolate Ganache',
+    '3–4 hari suhu ruang · 7 hari kulkas',
     82000,
     10,
     'Best Seller',
@@ -304,6 +326,8 @@ VALUES
     'Cake',
     'Pound cake butter lembut dengan aroma parutan kulit lemon segar dan lapisan tipis glaze manis asam menyegarkan.',
     'Loaf 18×8 cm (6–8 potong)',
+    'Butter · Parutan Kulit Lemon Segar',
+    '4–5 hari suhu ruang · 10 hari kulkas',
     58000,
     12,
     'Baru',
@@ -318,6 +342,8 @@ VALUES
     'Dessert Box',
     'Lapisan sponge cake lembut yang direndam espresso harum, krim mascarpone ringan tidak enek, dan taburan bubuk kakao pahit premium di atasnya.',
     'Box 350 ml',
+    'Espresso · Mascarpone · Kakao',
+    '3–4 hari di kulkas (wajib simpan dingin)',
     45000,
     16,
     'Favorit',
@@ -332,6 +358,8 @@ VALUES
     'Dessert Box',
     'Lapisan sponge karamel, krim keju lembut, lelehan selai Lotus Biscoff, dan taburan remahan biskuit renyah.',
     'Box 350 ml',
+    'Karamel · Krim Keju · Lotus Biscoff',
+    '3–4 hari di kulkas (wajib simpan dingin)',
     48000,
     15,
     'Favorit',
@@ -346,10 +374,15 @@ VALUES
     'Dessert Box',
     'Perpaduan sponge cokelat moist, mousse dark chocolate Belgian yang ringan dan lumer, serta siraman ganache mengilap.',
     'Box 350 ml',
+    'Belgian Dark Chocolate Mousse',
+    '3–4 hari di kulkas (wajib simpan dingin)',
     46000,
     14,
     'Baru',
     'assets/images/products/belgian-choco-mousse-box.jpg',
     1,
     15
-  );
+  )
+ON DUPLICATE KEY UPDATE
+  `flavor_info` = IF(`flavor_info` = '', VALUES(`flavor_info`), `flavor_info`),
+  `shelf_life`  = IF(`shelf_life` = '', VALUES(`shelf_life`), `shelf_life`);

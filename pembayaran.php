@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/csrf.php';
+require_once __DIR__ . '/includes/rate_limit.php';
 require_once __DIR__ . '/config/db.php';
 
 $orderCode = strtoupper(trim((string) ($_GET['code'] ?? $_POST['order_code'] ?? '')));
@@ -22,25 +23,32 @@ $order = null;
 $orderItems = [];
 $uploadSuccess = null;
 $uploadError = null;
+$needsVerification = false;
 
 try {
     $pdo = get_db();
 
-    if ($orderCode !== '') {
+    if ($orderCode !== '' && is_valid_wa_phone($phoneNorm)) {
         $stmt = $pdo->prepare('SELECT * FROM orders WHERE order_code = :code LIMIT 1');
         $stmt->execute([':code' => $orderCode]);
         $found = $stmt->fetch() ?: null;
 
-        // Jika parameter phone dikirim, pastikan cocok agar tidak salah akses
-        if ($found && ($phoneNorm === '' || hash_equals((string) $found['customer_phone_norm'], $phoneNorm))) {
+        // Wajib cocokkan kode pesanan DAN nomor WhatsApp pemesan untuk mencegah akses tidak sah (IDOR)
+        if ($found && hash_equals((string) $found['customer_phone_norm'], $phoneNorm)) {
             $order = $found;
         }
+    } elseif ($orderCode !== '' || $phoneRaw !== '') {
+        $needsVerification = true;
     }
 
     // Handle Upload Bukti Transfer
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && $order) {
         csrf_require();
 
+        $rl = rate_limit_hit('payment_proof_upload', rate_limit_client_ip(), 10, 600);
+        if (!$rl['allowed']) {
+            $uploadError = 'Terlalu banyak percobaan unggah bukti transfer. Coba lagi dalam ' . $rl['retry_after'] . ' detik.';
+        } else {
         $senderName = trim((string) ($_POST['sender_name'] ?? ''));
         if (mb_strlen($senderName) < 2 || mb_strlen($senderName) > 100) {
             $uploadError = 'Nama pengirim pada rekening wajib diisi (minimal 2 karakter).';
@@ -130,6 +138,7 @@ try {
                 }
             }
         }
+        }
     }
 
     if ($order) {
@@ -158,12 +167,30 @@ require_once __DIR__ . '/includes/header.php';
 <section class="section">
   <div class="container">
     <?php if (!$order): ?>
-      <div class="panel" style="max-width:560px;margin:0 auto;text-align:center;">
-        <h2 class="panel-title">Pesanan Tidak Ditemukan</h2>
-        <p class="panel-subtitle">Pastikan tautan pembayaran lengkap atau cek pesanan Anda menggunakan nomor WhatsApp di halaman Cek Pesanan.</p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-          <a href="<?= e(base_url('saya.php')) ?>" class="btn btn-primary">Cek Pesanan Saya</a>
-          <a href="<?= e(base_url('index.php')) ?>" class="btn btn-secondary">Kembali ke Katalog</a>
+      <div class="panel" style="max-width:560px;margin:0 auto;">
+        <h2 class="panel-title"><?= $needsVerification ? 'Verifikasi Akses Pembayaran' : 'Pesanan Tidak Ditemukan' ?></h2>
+        <p class="panel-subtitle">
+          Demi keamanan data pesanan Anda, masukkan <strong>Kode Pesanan</strong> dan <strong>Nomor WhatsApp</strong> yang digunakan saat checkout.
+        </p>
+        <?php if ($orderCode !== '' && $phoneRaw !== ''): ?>
+          <div class="alert alert-error mb-3" role="alert">
+            Kombinasi kode pesanan dan nomor WhatsApp tidak cocok. Periksa kembali data Anda.
+          </div>
+        <?php endif; ?>
+        <form method="get" action="<?= e(base_url('pembayaran.php')) ?>" class="form-stack">
+          <div class="form-group">
+            <label class="form-label" for="verifyCode">Kode Pesanan <span class="req">*</span></label>
+            <input type="text" id="verifyCode" name="code" class="form-control" placeholder="Contoh: TB-20261227-XXXX" value="<?= e($orderCode) ?>" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="verifyPhone">Nomor WhatsApp <span class="req">*</span></label>
+            <input type="tel" id="verifyPhone" name="phone" class="form-control" placeholder="Contoh: 081234567890" value="<?= e($phoneRaw) ?>" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Buka Halaman Pembayaran</button>
+        </form>
+        <div class="mt-4" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <a href="<?= e(base_url('saya.php')) ?>" class="btn btn-secondary btn-sm">Cek Pesanan Saya</a>
+          <a href="<?= e(base_url('index.php')) ?>" class="btn btn-ghost btn-sm">Kembali ke Katalog</a>
         </div>
       </div>
     <?php else:
@@ -178,7 +205,11 @@ require_once __DIR__ . '/includes/header.php';
       $uniqueCode = (int) ($order['unique_code'] ?? 0);
       $trackUrl = base_url('saya.php?phone=' . urlencode((string) $order['customer_phone_norm']) . '&code=' . urlencode((string) $order['order_code']));
       $canUpload = in_array($payStatusKey, ['unpaid', 'rejected'], true);
-      $proofUrl = !empty($order['payment_proof']) ? base_url((string) $order['payment_proof']) : null;
+      $proofUrl = payment_proof_customer_url(
+          $order['payment_proof'] ?? null,
+          (string) $order['order_code'],
+          (string) $order['customer_phone_norm']
+      );
       $destBadgeMeta = $isEwallet ? $ewMeta : $bkMeta;
       $destLabel = $isEwallet ? ($ewMeta['label'] ?? 'E-Wallet') : ($bkMeta['label'] ?? BANK_NAME);
       $destAccount = $isEwallet ? ($ewMeta['account'] ?? '085157559061') : ($bkMeta['account'] ?? BANK_ACCOUNT_NUMBER);

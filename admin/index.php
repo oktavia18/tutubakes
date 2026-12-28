@@ -94,8 +94,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $oldStatus = (string) $curOrder['status'];
-            $upd = $pdo->prepare('UPDATE orders SET status = :status WHERE id = :id');
-            $upd->execute([':status' => $newStatus, ':id' => $orderId]);
 
             // Kembalikan stok jika pesanan baru dibatalkan
             if ($oldStatus !== 'cancelled' && $newStatus === 'cancelled') {
@@ -107,7 +105,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $restore->execute([':qty' => (int) $it['quantity'], ':pid' => (int) $it['product_id']]);
                     }
                 }
+            } elseif ($oldStatus === 'cancelled' && $newStatus !== 'cancelled') {
+                // Kurangi stok kembali bila pesanan yang dibatalkan diaktifkan ulang
+                $itemsStmt = $pdo->prepare('SELECT product_id, product_name, quantity FROM order_items WHERE order_id = :id');
+                $itemsStmt->execute([':id' => $orderId]);
+                $lockProd = $pdo->prepare('SELECT id, name, stock FROM products WHERE id = :pid FOR UPDATE');
+                $deduct = $pdo->prepare('UPDATE products SET stock = stock - :qty WHERE id = :pid AND stock >= :qty_check');
+                foreach ($itemsStmt->fetchAll() as $it) {
+                    if ($it['product_id'] === null) {
+                        continue;
+                    }
+                    $pid = (int) $it['product_id'];
+                    $qty = (int) $it['quantity'];
+                    $lockProd->execute([':pid' => $pid]);
+                    $prod = $lockProd->fetch();
+                    if (!$prod) {
+                        continue;
+                    }
+                    if ((int) $prod['stock'] < $qty) {
+                        $pdo->rollBack();
+                        throw new RuntimeException(sprintf(
+                            'Gagal mengaktifkan kembali pesanan: stok "%s" tersisa %d (dibutuhkan %d).',
+                            $prod['name'],
+                            (int) $prod['stock'],
+                            $qty
+                        ));
+                    }
+                    $deduct->execute([':qty' => $qty, ':pid' => $pid, ':qty_check' => $qty]);
+                }
             }
+
+            $upd = $pdo->prepare('UPDATE orders SET status = :status WHERE id = :id');
+            $upd->execute([':status' => $newStatus, ':id' => $orderId]);
             $pdo->commit();
             $flashSuccess = 'Status pesanan ' . $curOrder['order_code'] . ' diperbarui menjadi "' . status_meta($newStatus)['label'] . '".';
         } elseif ($action === 'verify_payment') {
@@ -575,7 +604,7 @@ $salesReport = ($tab === 'reports') ? build_sales_report($pdo, $reportPeriod) : 
                 $isOnlinePay = in_array($payMethodKey, ['transfer', 'ewallet'], true);
                 $payStatusKey = (string) ($ord['payment_status'] ?? 'unpaid');
                 $payStatusMeta = payment_status_meta($payStatusKey);
-                $proofUrl = !empty($ord['payment_proof']) ? base_url((string) $ord['payment_proof']) : null;
+                $proofUrl = payment_proof_admin_url($ord['payment_proof'] ?? null, $oid);
                 $proofPayload = [
                     'order_id'             => $oid,
                     'order_code'           => (string) $ord['order_code'],

@@ -10,6 +10,7 @@ uploads/payments/*
 # Environment & konfigurasi lokal opsional
 .env
 .env.*
+!.env.example
 config/config.local.php
 
 # File sementara & log

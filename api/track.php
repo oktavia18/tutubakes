@@ -7,10 +7,20 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
 require_once __DIR__ . '/../config/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['ok' => false, 'message' => 'Metode tidak diizinkan.'], 405);
+}
+
+$rl = rate_limit_hit('track_orders', rate_limit_client_ip(), 25, 300);
+if (!$rl['allowed']) {
+    header('Retry-After: ' . $rl['retry_after']);
+    json_response([
+        'ok'      => false,
+        'message' => 'Terlalu banyak permintaan pelacakan. Silakan coba lagi dalam beberapa menit.',
+    ], 429);
 }
 
 $input = get_json_input();
@@ -85,6 +95,8 @@ try {
          ORDER BY id ASC'
     );
 
+    $isVerifiedWithCode = ($orderCode !== '');
+
     $ordersFormatted = [];
     foreach ($orderRows as $order) {
         $itemsStmt->execute([':order_id' => (int) $order['id']]);
@@ -99,16 +111,25 @@ try {
         $bkMeta = bank_meta($bkProvider);
         $payStatusKey = (string) ($order['payment_status'] ?? 'unpaid');
         $payStatusMeta = payment_status_meta($payStatusKey);
-        $followUpMsg = 'Halo ' . APP_NAME . ', saya ingin menanyakan status pesanan dengan kode *' . $order['order_code'] . '*.';
-        $paymentUrl = base_url('pembayaran.php?code=' . urlencode((string) $order['order_code']) . '&phone=' . urlencode((string) $order['customer_phone_norm']));
 
-        $dLat = $order['delivery_lat'] !== null ? (float) $order['delivery_lat'] : null;
-        $dLng = $order['delivery_lng'] !== null ? (float) $order['delivery_lng'] : null;
+        $rawCode = (string) $order['order_code'];
+        $displayCode = $isVerifiedWithCode
+            ? $rawCode
+            : (strlen($rawCode) > 4 ? substr($rawCode, 0, -4) . '****' : '****');
+
+        $followUpMsg = 'Halo ' . APP_NAME . ', saya ingin menanyakan status pesanan dengan kode *' . ($isVerifiedWithCode ? $rawCode : 'pesanan saya') . '*.';
+        $paymentUrl = $isVerifiedWithCode
+            ? base_url('pembayaran.php?code=' . urlencode($rawCode) . '&phone=' . urlencode((string) $order['customer_phone_norm']))
+            : null;
+
+        $dLat = $isVerifiedWithCode && $order['delivery_lat'] !== null ? (float) $order['delivery_lat'] : null;
+        $dLng = $isVerifiedWithCode && $order['delivery_lng'] !== null ? (float) $order['delivery_lng'] : null;
         $hasLoc = ($dLat !== null && $dLng !== null);
         $mapsUrl = $hasLoc ? sprintf('https://www.google.com/maps?q=%.7f,%.7f', $dLat, $dLng) : null;
 
         $ordersFormatted[] = [
-            'order_code'             => (string) $order['order_code'],
+            'order_code'             => $displayCode,
+            'details_masked'         => !$isVerifiedWithCode,
             'customer_name'          => (string) $order['customer_name'],
             'customer_phone'         => (string) $order['customer_phone'],
             'fulfillment_type'       => (string) $order['fulfillment_type'],
@@ -124,17 +145,19 @@ try {
             'payment_status_label'   => $payStatusMeta['label'],
             'payment_status_badge'   => $payStatusMeta['badge'],
             'payment_url'            => $paymentUrl,
-            'sender_name'            => $order['sender_name'],
+            'sender_name'            => $isVerifiedWithCode ? $order['sender_name'] : null,
             'has_proof'              => !empty($order['payment_proof']),
-            'delivery_address'       => $order['delivery_address'],
+            'delivery_address'       => $isVerifiedWithCode
+                ? $order['delivery_address']
+                : mask_sensitive_address($order['delivery_address'] !== null ? (string) $order['delivery_address'] : null),
             'delivery_lat'           => $dLat,
             'delivery_lng'           => $dLng,
             'has_location'           => $hasLoc,
-            'live_location_active'   => ((int) ($order['live_location_active'] ?? 0)) === 1,
-            'location_updated_label' => !empty($order['location_updated_at']) ? format_datetime_id((string) $order['location_updated_at']) : null,
+            'live_location_active'   => $isVerifiedWithCode && (((int) ($order['live_location_active'] ?? 0)) === 1),
+            'location_updated_label' => ($isVerifiedWithCode && !empty($order['location_updated_at'])) ? format_datetime_id((string) $order['location_updated_at']) : null,
             'maps_url'               => $mapsUrl,
             'pickup_datetime'      => $order['pickup_datetime'],
-            'notes'                => $order['notes'],
+            'notes'                => $isVerifiedWithCode ? $order['notes'] : null,
             'subtotal'             => (int) $order['subtotal'],
             'delivery_fee'         => (int) $order['delivery_fee'],
             'unique_code'          => (int) ($order['unique_code'] ?? 0),
@@ -147,7 +170,7 @@ try {
             'status_label'       => $meta['label'],
             'status_badge'       => $meta['badge'],
             'status_desc'        => $meta['desc'],
-            'wa_url'             => build_whatsapp_url($order['wa_message'] ?: $followUpMsg),
+            'wa_url'             => build_whatsapp_url($isVerifiedWithCode ? ($order['wa_message'] ?: $followUpMsg) : $followUpMsg),
             'wa_followup_url'    => build_whatsapp_url($followUpMsg),
             'created_at'         => (string) $order['created_at'],
             'created_at_label'   => format_datetime_id((string) $order['created_at']),

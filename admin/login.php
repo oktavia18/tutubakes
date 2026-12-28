@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
 require_once __DIR__ . '/../config/db.php';
 
 if (is_admin_logged_in()) {
@@ -20,8 +21,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
     $username = trim((string) ($_POST['username'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
+    $rlKey = rate_limit_client_ip() . '|' . strtolower($username);
+    $rlStatus = rate_limit_check('admin_login', $rlKey, 5, 900);
 
-    if ($username === '' || $password === '') {
+    if (!$rlStatus['allowed']) {
+        $waitMin = max(1, (int) ceil($rlStatus['retry_after'] / 60));
+        $error = "Terlalu banyak percobaan login gagal. Coba lagi dalam {$waitMin} menit.";
+    } elseif ($username === '' || $password === '') {
         $error = 'Masukkan username dan password admin.';
     } else {
         try {
@@ -36,9 +42,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $admin = $stmt->fetch();
 
             if ($admin && password_verify($password, (string) $admin['password_hash'])) {
+                rate_limit_clear('admin_login', $rlKey);
                 admin_login($admin);
                 redirect_to('admin/index.php');
             } else {
+                rate_limit_hit('admin_login', $rlKey, 5, 900);
                 $error = 'Username atau password tidak sesuai.';
             }
         } catch (Throwable $e) {
@@ -58,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=8')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=14')) ?>">
 </head>
 <body class="admin-body">
   <div class="admin-auth-wrap">

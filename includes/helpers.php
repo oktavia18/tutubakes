@@ -244,6 +244,46 @@ function slugify(string $text): string
 }
 
 /**
+ * Membangun URL aman ke proxy bukti pembayaran (uploads/payments/ diblokir langsung).
+ */
+function payment_proof_admin_url(?string $proofPath, int $orderId): ?string
+{
+    if (empty($proofPath) || $orderId <= 0) {
+        return null;
+    }
+    return base_url('api/payment_proof.php?order_id=' . $orderId);
+}
+
+/**
+ * Membangun URL aman bukti pembayaran untuk pelanggan pemilik pesanan.
+ */
+function payment_proof_customer_url(?string $proofPath, string $orderCode, string $phoneNorm): ?string
+{
+    if (empty($proofPath) || $orderCode === '' || $phoneNorm === '') {
+        return null;
+    }
+    return base_url(
+        'api/payment_proof.php?code=' . urlencode($orderCode) . '&phone=' . urlencode($phoneNorm)
+    );
+}
+
+/**
+ * Masking sebagian teks sensitif (seperti alamat pengiriman) saat pelacakan tanpa kode pesanan.
+ */
+function mask_sensitive_address(?string $address): ?string
+{
+    $clean = trim((string) $address);
+    if ($clean === '') {
+        return null;
+    }
+    $len = mb_strlen($clean);
+    if ($len <= 10) {
+        return mb_substr($clean, 0, 2) . str_repeat('*', max(3, $len - 2));
+    }
+    return mb_substr($clean, 0, 8) . '…' . mb_substr($clean, -4) . ' (masukkan kode pesanan untuk detail)';
+}
+
+/**
  * Redirect aman ke path internal.
  */
 function redirect_to(string $path): never

@@ -1,5 +1,4 @@
-# Larang eksekusi skrip apa pun di folder upload bukti pembayaran
-<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|jsp|asp|sh|cgi)$">
-  Require all denied
-</FilesMatch>
+# Blokir seluruh akses HTTP langsung ke bukti transfer pelanggan.
+# Gambar disajikan secara aman melalui api/payment_proof.php (terautentikasi).
+Require all denied
 Options -Indexes

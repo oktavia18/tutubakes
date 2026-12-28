@@ -1,0 +1,5 @@
+# Larang eksekusi skrip apa pun di folder gambar produk (target upload admin)
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|jsp|asp|sh|cgi)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

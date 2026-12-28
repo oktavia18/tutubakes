@@ -111,7 +111,7 @@ try {
             'payment_status'       => $payStatusKey,
             'payment_status_label' => $payStatusMeta['label'],
             'payment_status_badge' => $payStatusMeta['badge'],
-            'payment_proof_url'    => !empty($row['payment_proof']) ? base_url((string) $row['payment_proof']) : null,
+            'payment_proof_url'    => payment_proof_admin_url($row['payment_proof'] ?? null, (int) ($row['order_id'] ?? 0)),
             'type'                 => (string) $row['type'],
             'title'                => (string) $row['title'],
             'message'              => (string) $row['message'],

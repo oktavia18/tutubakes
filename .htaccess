@@ -1,0 +1,22 @@
+# =====================================================================
+# Tutu Bakes — Proteksi Root Apache (.htaccess)
+# Catatan: Jika hosting menggunakan Nginx, terapkan aturan setara di nginx.conf
+# =====================================================================
+
+# Nonaktifkan directory listing di seluruh aplikasi
+Options -Indexes
+
+# Blokir akses web langsung ke file sensitif & dokumentasi internal
+<FilesMatch "(^\.env(\..+)?$|^\.git|^\.htaccess$|^(README|audit)\.md$|\.(sql|log|bak|tmp|swp)$)">
+  Require all denied
+</FilesMatch>
+
+# Blokir akses ke direktori .git jika ikut terunggah
+RedirectMatch 404 /\.git
+
+# Header keamanan dasar (aktif bila mod_headers tersedia)
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

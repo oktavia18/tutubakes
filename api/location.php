@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
 require_once __DIR__ . '/../config/db.php';
 
 function format_location_response(array $row): array
@@ -45,6 +46,12 @@ try {
     $pdo = get_db();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $rl = rate_limit_hit('location_update', rate_limit_client_ip(), 60, 300);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            json_response(['ok' => false, 'message' => 'Terlalu banyak pembaruan lokasi. Coba lagi sebentar lagi.'], 429);
+        }
+
         $input = get_json_input();
         if (empty($input) && !empty($_POST)) {
             $input = $_POST;
